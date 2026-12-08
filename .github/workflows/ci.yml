@@ -1,0 +1,23 @@
+name: Verify PS5-Nexus-Y2JB Package
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch pinned binaries and build y2jb_update.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x build.sh scripts/download_deps.sh
+          ./build.sh --stable --download-deps
+          ls -lh y2jb_update.zip

@@ -1,0 +1,17 @@
+# Downloaded binaries & build outputs
+src/kexp-*.bin
+src/kexp_v*.bin
+src/elfldr*.elf
+src/ps5-unified-autoloader*.elf
+src/ps5-nexus-loader*.elf
+y2jb_update.zip
+download0.dat
+download0/
+build_dir/
+SHA256SUMS.txt
+release_notes.md
+
+# OS / Python noise
+.DS_Store
+*.pyc
+__pycache__/

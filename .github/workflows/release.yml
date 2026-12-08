@@ -1,0 +1,126 @@
+name: Release PS5-Nexus-Y2JB
+
+on:
+  push:
+    tags:
+      - 'ps5-nexus-y2jb-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (defaults to ps5-nexus-y2jb-v<VERSION>)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build y2jb_update.zip
+        id: build_package
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x build.sh scripts/download_deps.sh
+          ./build.sh --stable --download-deps
+
+      - name: Prepare download0 directory
+        run: |
+          mkdir -p download0/cache/splash_screen/aHR0cHM6Ly93d3cueW91dHViZS5jb20vdHY=
+          unzip -q y2jb_update.zip -d download0/cache/splash_screen/aHR0cHM6Ly93d3cueW91dHViZS5jb20vdHY=
+          rm -f download0/cache/splash_screen/aHR0cHM6Ly93d3cueW91dHViZS5jb20vdHY=/update-info.txt
+
+      - name: Create UFS2 download0.dat in FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.2"
+          copyback: true
+          run: |
+            set -e
+            truncate -s 336789504 download0.dat
+            MD=$(mdconfig -a -t vnode -f "$(pwd)/download0.dat")
+            newfs -O 2 -b 32768 -f 4096 /dev/${MD}
+            mount /dev/${MD} /mnt
+            cp -R download0/* /mnt/
+            chmod -R 777 /mnt/*
+            chmod 444 /mnt/cache/splash_screen/aHR0cHM6Ly93d3cueW91dHViZS5jb20vdHY=/splash.html
+            umount /mnt
+            mdconfig -d -u ${MD}
+
+      - name: Prepare versioned assets and checksums
+        id: meta
+        run: |
+          file download0.dat
+          VER=$(grep '^VERSION' Makefile | awk '{print $3}')
+          REL_VER=$(make print-version BUILD_TYPE=stable)
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+          elif [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG_NAME="${{ github.event.inputs.tag }}"
+          else
+            TAG_NAME="ps5-nexus-y2jb-v${VER}"
+          fi
+          DAT_FILE="ps5-nexus-y2jb-v${VER}.dat"
+          ZIP_FILE="ps5-nexus-y2jb-v${VER}.zip"
+          cp download0.dat "$DAT_FILE"
+          cp y2jb_update.zip "$ZIP_FILE"
+          ls -lh "$DAT_FILE" "$ZIP_FILE"
+          sha256sum "$DAT_FILE" "$ZIP_FILE" > sha256sums.txt
+          rm -rf download0
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "rel_ver=${REL_VER}" >> "$GITHUB_OUTPUT"
+          echo "dat_file=${DAT_FILE}" >> "$GITHUB_OUTPUT"
+          echo "zip_file=${ZIP_FILE}" >> "$GITHUB_OUTPUT"
+
+      - name: Delete previous releases and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.meta.outputs.tag }}
+          DAT_FILE: ${{ steps.meta.outputs.dat_file }}
+          ZIP_FILE: ${{ steps.meta.outputs.zip_file }}
+          ELFLDR_VER: ${{ steps.build_package.outputs.elfldr_ver }}
+          KEXP_VER: ${{ steps.build_package.outputs.kexp_ver }}
+          LOADER_VER: ${{ steps.build_package.outputs.loader_ver }}
+        run: |
+          for OLD in $(gh release list --limit 50 --json tagName --jq '.[].tagName'); do
+            if [ "$OLD" != "$TAG_NAME" ]; then
+              gh release delete "$OLD" --yes --cleanup-tag || true
+            fi
+          done
+          cat <<EOF > release_notes.md
+          ## PS5-Nexus-Y2JB ${TAG_NAME}
+
+          Offline Y2JB jailbreak & payload autoloader for PS5 firmwares **4.03 – 13.60** (YouTube-based).
+          Wait-free **Relapse** (with offline KASLR support) runs on FW **7.00 – 13.60** (excluding 9.05); **Lapse** handles FW **4.03 – 6.50** and **9.05**.
+
+          ### Bundled Components
+          - [Edigax/PS5-Nexus-Loader](https://github.com/Edigax/PS5-Nexus-Loader): [${LOADER_VER}](https://github.com/Edigax/PS5-Nexus-Loader/releases/tag/${LOADER_VER})
+          - [itsPLK/ps5-elfldr](https://github.com/itsPLK/ps5-elfldr): [${ELFLDR_VER}](https://github.com/itsPLK/ps5-elfldr/releases/tag/${ELFLDR_VER})
+          - [itsPLK/ps5-kexp](https://github.com/itsPLK/ps5-kexp): [${KEXP_VER}](https://github.com/itsPLK/ps5-kexp/releases/tag/${KEXP_VER})
+
+          \`\`\`
+          $(cat sha256sums.txt)
+          \`\`\`
+          EOF
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release edit "$TAG_NAME" --title "$TAG_NAME" --notes-file release_notes.md
+            gh release upload "$TAG_NAME" "$DAT_FILE" "$ZIP_FILE" sha256sums.txt --clobber
+          else
+            gh release create "$TAG_NAME" "$DAT_FILE" "$ZIP_FILE" sha256sums.txt \
+              --target "$GITHUB_SHA" \
+              --title "$TAG_NAME" \
+              --notes-file release_notes.md
+          fi
