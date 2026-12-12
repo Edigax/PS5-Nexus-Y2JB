@@ -61,14 +61,16 @@ jobs:
 
       - name: Prepare versioned assets and checksums
         id: meta
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
         run: |
           file download0.dat
           VER=$(grep '^VERSION' Makefile | awk '{print $3}')
           REL_VER=$(make print-version BUILD_TYPE=stable)
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG_NAME="${GITHUB_REF_NAME}"
-          elif [ -n "${{ github.event.inputs.tag }}" ]; then
-            TAG_NAME="${{ github.event.inputs.tag }}"
+          elif [ -n "$REQUESTED_TAG" ]; then
+            TAG_NAME="$REQUESTED_TAG"
           else
             TAG_NAME="ps5-nexus-y2jb-v${VER}"
           fi
@@ -84,7 +86,7 @@ jobs:
           echo "dat_file=${DAT_FILE}" >> "$GITHUB_OUTPUT"
           echo "zip_file=${ZIP_FILE}" >> "$GITHUB_OUTPUT"
 
-      - name: Delete previous releases and publish
+      - name: Publish release (preserve previous releases)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ steps.meta.outputs.tag }}
@@ -94,11 +96,6 @@ jobs:
           KEXP_VER: ${{ steps.build_package.outputs.kexp_ver }}
           LOADER_VER: ${{ steps.build_package.outputs.loader_ver }}
         run: |
-          for OLD in $(gh release list --limit 50 --json tagName --jq '.[].tagName'); do
-            if [ "$OLD" != "$TAG_NAME" ]; then
-              gh release delete "$OLD" --yes --cleanup-tag || true
-            fi
-          done
           cat <<EOF > release_notes.md
           ## PS5-Nexus-Y2JB ${TAG_NAME}
 
