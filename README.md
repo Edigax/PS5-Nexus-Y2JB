@@ -13,18 +13,18 @@
 </p>
 
 <p align="center">
-  <b>Boot UI/UX Preview</b><br>
+  <b>Original design reference (not a capture of the patched UI)</b><br>
   <img src="./.github/media/preview.png" width="760" alt="PS5 Nexus Y2JB UI Preview" />
 </p>
 
 ## Why PS5 Nexus Y2JB?
 
-**PS5 Nexus Y2JB** runs completely offline inside YouTube's splash cache (`ps5-nexus-y2jb-v1.0.0.dat`) without requiring an active PC server or internet connection after setup:
+**PS5 Nexus Y2JB** is designed to run its bundled jailbreak stages offline inside YouTube's splash cache (`ps5-nexus-y2jb-v1.0.1.dat`) after installation. Building requires dependency downloads; Manager pages or additional payload downloads may require network access:
 
 - **Offline Relapse + Lapse coverage.** Wait-free **Relapse** with offline KASLR resolution supports FW `7.00–13.60` (excluding `9.05`); **Lapse** handles FW `4.03–6.50` and `9.05`.
 - **Flat low-memory UI (`#041016` / `#FB2C36`).** Framed header bar, crisp console panel, and zero shadow/gradient compositor layers inside YouTube Cobalt.
 - **Bundled `PS5-Nexus-Loader`.** Hands off directly after `elfldr v0.28-8e1af35` startup to your `autoload.txt` chain or **PS5 Nexus Manager**.
-- **Y2JB Installer &amp; USB updater ready.** Publishes both `ps5-nexus-y2jb-v1.0.0.dat` and `ps5-nexus-y2jb-v1.0.0.zip` on every release.
+- **Y2JB Installer &amp; USB updater ready.** Publishes both `ps5-nexus-y2jb-v1.0.1.dat` and `ps5-nexus-y2jb-v1.0.1.zip` on every release.
 
 ---
 
@@ -33,7 +33,7 @@
 ### Option 1: Y2JB Installer (Recommended for Jailbroken PS5)
 
 Compatible with [**jamesst20/ps5-y2jb-installer**](https://github.com/jamesst20/ps5-y2jb-installer):
-1. Download `ps5-nexus-y2jb-v1.0.0.dat` from [Releases](https://github.com/Edigax/PS5-Nexus-Y2JB/releases/latest) (rename to `download0.dat` if your installer expects that filename).
+1. Download `ps5-nexus-y2jb-v1.0.1.dat` from [Releases](https://github.com/Edigax/PS5-Nexus-Y2JB/releases/latest) (rename to `download0.dat` if your installer expects that filename).
 2. Run **Y2JB Installer** to install YouTube, block updates, and deploy it to `/user/download/PPSA0165*/download0.dat`.
 
 ### Option 2: Manual FTP Installation
@@ -45,11 +45,11 @@ Install YouTube (`PPSA01650` / `PPSA01651` / `PPSA01652`):
 | **4.03 &ndash; 12.40** | `v01.000.003` |
 | **12.60 &ndash; 13.60** | `v01.000.030` |
 
-Then upload `ps5-nexus-y2jb-v1.0.0.dat` (as `download0.dat`) from [Releases](https://github.com/Edigax/PS5-Nexus-Y2JB/releases/latest) via FTP to `/user/download/PPSA0165*/download0.dat`.
+Then upload `ps5-nexus-y2jb-v1.0.1.dat` (as `download0.dat`) from [Releases](https://github.com/Edigax/PS5-Nexus-Y2JB/releases/latest) via FTP to `/user/download/PPSA0165*/download0.dat`.
 
 ### Updating an Existing Y2JB Setup
 
-Download `ps5-nexus-y2jb-v1.0.0.zip` from [Releases](https://github.com/Edigax/PS5-Nexus-Y2JB/releases/latest), copy it to the root of a USB drive as `y2jb_update.zip` (or `/data/y2jb_update.zip`), and launch YouTube &mdash; the built-in updater applies it automatically.
+Download `ps5-nexus-y2jb-v1.0.1.zip` from [Releases](https://github.com/Edigax/PS5-Nexus-Y2JB/releases/latest), copy it to the root of a USB drive as `y2jb_update.zip` (or `/data/y2jb_update.zip`), and launch YouTube &mdash; the built-in updater applies it automatically.
 
 ---
 
@@ -79,15 +79,71 @@ If no `autoload.txt` config is found, **PS5 Nexus Y2JB** runs **PS5 Nexus Loader
 
 ---
 
+## UI compatibility update (1.0.1)
+
+The patch retains Nexus branding, colors, header, console, progress bar, and footer.
+It replaces the flex-based overlay with explicit positioning on a 1920×1080 canvas,
+uses the existing PNG instead of inline SVG, fits both viewport dimensions, and
+cleans up resize listeners. Logs are capped and older wrapped entries are trimmed;
+progress values are bounded to 0–100. The console error fallback is retained:
+messages containing `[ERROR]` or `[-]` hide the overlay to expose diagnostics.
+
+**Status:** JavaScript syntax and mocked UI smoke tests were checked during patch
+preparation. Actual PS5/Cobalt rendering, dependency downloads, and the full console
+build have NOT been validated here. Treat 1.0.1 as a candidate for console testing.
+Firmware coverage above is inherited from the project, not newly verified by this patch.
+The exploit, offline KASLR logic, loader, and updater code are unchanged.
+This is a Cobalt/V8 entry point, not a new WebKit/Wobkot integration.
+
+### Browser preview
+
+Open `ui-preview/index.html` in Safari or Chrome. It is an offline visual simulation
+with illustrative messages and timing, not the actual jailbreak. If using the
+animated preview, Pause/Resume and Replay are provided. No exploit or payload runs.
+Browser rendering does not establish compatibility with PS5/Cobalt.
+
 ## For Developers
 
-Requires Python 3, `zip`/`unzip`, and `make`:
+### Build the updater ZIP on macOS
+
+Install Xcode Command Line Tools (`xcode-select --install`) if needed. Python 3.9+,
+Git, and Make are sufficient for the supplied packaging scripts; no PS5 SDK is
+needed because native dependencies are downloaded prebuilt.
+
+In the project root:
 
 ```bash
+chmod +x build.sh scripts/download_deps.sh
 ./build.sh --stable --download-deps
 ```
 
-Downloads pinned `ps5-elfldr`, `ps5-kexp`, and latest `PS5-Nexus-Loader`, then builds `y2jb_update.zip` (FreeBSD `download0.dat` UFS2 generation runs automatically in GitHub Actions).
+The output is `y2jb_update.zip`. This is the updater package, not a DAT image.
+The script downloads pinned `ps5-elfldr` and `ps5-kexp`, plus the latest
+`PS5-Nexus-Loader`. Internet access is needed, and the latest loader dependency
+can change between builds. Do not rename this ZIP to `.dat`.
+
+### Build download0.dat through GitHub Actions
+
+1. Commit this source to your repository, including `.github/workflows/release.yml`.
+2. Open **Actions → Release PS5-Nexus-Y2JB → Run workflow**.
+3. Select the patched branch and use a fresh tag, e.g. `ps5-nexus-y2jb-v1.0.1`.
+4. Wait for the dependency, packaging, and FreeBSD UFS2-image steps to succeed.
+5. Download `ps5-nexus-y2jb-v1.0.1.dat` and/or `ps5-nexus-y2jb-v1.0.1.zip`
+   from **Releases**. Asset filenames follow the Makefile version, not a custom tag.
+
+The release workflow uses a FreeBSD VM for DAT creation; the macOS build command
+only creates the update ZIP. The ordinary Verify workflow only checks packaging.
+Previous releases and tags are now preserved. Reusing a release tag still replaces
+that release's matching assets, so use a new tag for testing. Release publishing
+requires Actions with repository contents-write permission.
+
+Keep your previous working package before testing. The repository source archive
+is neither an updater package nor an installable DAT image.
+
+### Uploading this update
+
+See `UPLOAD-GUIDE.md` for the exact changed/new files and upload instructions.
+Do not place the outer `PS5-Nexus-Y2JB-main` directory inside your repository.
 
 ---
 

@@ -121,206 +121,178 @@ function trigger() {
         }
     };
 
+    // Explicit positioning avoids depending on Flexbox or inline SVG in Cobalt.
     window.autoloader_ui = function() {
-        if (document.getElementById("autoloader_ui")) {
-            const existing_ui = document.getElementById("autoloader_ui");
-            existing_ui.parentNode.removeChild(existing_ui);
+        if (typeof window.hideUI === "function") window.hideUI();
+
+        function box(parent, id, x, y, width, height) {
+            const element = document.createElement("div");
+            if (id) element.id = id;
+            element.style.position = "absolute";
+            element.style.left = x + "px";
+            element.style.top = y + "px";
+            element.style.width = width + "px";
+            element.style.height = height + "px";
+            element.style.boxSizing = "border-box";
+            parent.appendChild(element);
+            return element;
         }
 
-        const baseWidth = 1920;
-        const baseHeight = 1080;
-        const scale = window.innerWidth / baseWidth;
+        const root = document.createElement("div");
+        root.id = "autoloader_ui";
+        root.style.position = "fixed";
+        root.style.width = "1920px";
+        root.style.height = "1080px";
+        root.style.transformOrigin = "top left";
+        root.style.zIndex = "9999";
+        root.style.backgroundColor = "#041016";
+        root.style.color = "#FFFFFF";
+        root.style.fontFamily = "Arial, sans-serif";
+        root.style.overflow = "hidden";
 
-        const autoloader_ui = document.createElement("div");
-        autoloader_ui.id = "autoloader_ui";
-        autoloader_ui.style.position = "fixed";
-        autoloader_ui.style.top = "0px";
-        autoloader_ui.style.left = "0px";
-        autoloader_ui.style.width = baseWidth + "px";
-        autoloader_ui.style.height = baseHeight + "px";
-        autoloader_ui.style.transform = "scale(" + scale + ")";
-        autoloader_ui.style.transformOrigin = "top left";
-        autoloader_ui.style.zIndex = "9999";
-        autoloader_ui.style.backgroundColor = "#041016";
-        autoloader_ui.style.border = "none";
-        autoloader_ui.style.padding = "48px 110px 36px 110px";
-        autoloader_ui.style.boxSizing = "border-box";
-        autoloader_ui.style.fontFamily = "-apple-system, Arial, sans-serif";
-        autoloader_ui.style.display = "flex";
-        autoloader_ui.style.flexDirection = "column";
-        autoloader_ui.style.justifyContent = "space-between";
+        const header = box(root, "nexusHeader", 110, 48, 1700, 48);
+        const icon = document.createElement("img");
+        icon.src = "icon0.png";
+        icon.alt = "";
+        icon.style.position = "absolute";
+        icon.style.left = "0px";
+        icon.style.top = "2px";
+        icon.style.width = "44px";
+        icon.style.height = "44px";
+        header.appendChild(icon);
 
-        const headerRow = document.createElement("div");
-        headerRow.style.display = "flex";
-        headerRow.style.alignItems = "center";
-        headerRow.style.justifyContent = "space-between";
-        headerRow.style.width = "100%";
-        headerRow.style.marginBottom = "18px";
-
-        const brandLeft = document.createElement("div");
-        brandLeft.style.display = "flex";
-        brandLeft.style.alignItems = "center";
-
-        const svgNS = "http://www.w3.org/2000/svg";
-        const iconSvg = document.createElementNS(svgNS, "svg");
-        iconSvg.setAttribute("viewBox", "0 0 100 100");
-        iconSvg.setAttribute("width", "44");
-        iconSvg.setAttribute("height", "44");
-        iconSvg.style.marginRight = "16px";
-        [
-            "18 26 26 18 40 32 32 40 18 26",
-            "18 74 32 60 40 68 26 82 18 74",
-            "60 32 74 18 82 26 68 40 60 32",
-            "60 68 68 60 82 74 74 82 60 68"
-        ].forEach(pts => {
-            const p = document.createElementNS(svgNS, "polygon");
-            p.setAttribute("points", pts);
-            p.setAttribute("fill", "#FB2C36");
-            iconSvg.appendChild(p);
-        });
-        const playPath = document.createElementNS(svgNS, "path");
-        playPath.setAttribute("fill", "#FFFFFF");
-        playPath.setAttribute("d", "M47.5,54.5l7-4.5-7-4.5V54.5ZM50,60q-2.07,0-3.9-.79t-3.17-2.14-2.14-3.17-.79-3.9.79-3.9,2.14-3.17,3.17-2.14,3.9-.79,3.9.79,3.17,2.14,2.14,3.17.79,3.9-.79,3.9-2.14,3.17-3.17,2.14T50,60ZM50,58q3.35,0,5.68-2.32,2.33-2.32,2.32-5.68,0-3.36-2.32-5.68-2.31-2.32-5.68-2.32-3.37,0-5.67,2.32-2.3,2.32-2.33,5.68-.03,3.36,2.33,5.68Q46.69,58,50,58Z");
-        iconSvg.appendChild(playPath);
-        brandLeft.appendChild(iconSvg);
-
-        const title = document.createElement("div");
-        title.innerHTML = 'Nexus <span style="color:#FB2C36">Y2JB</span>';
-        title.style.fontWeight = "800";
-        title.style.color = "#FFFFFF";
+        const title = box(header, "", 60, 0, 600, 48);
         title.style.fontSize = "38px";
-        brandLeft.appendChild(title);
-        headerRow.appendChild(brandLeft);
+        title.style.fontWeight = "800";
+        title.style.lineHeight = "48px";
+        title.textContent = "Nexus ";
+        const accent = document.createElement("span");
+        accent.textContent = "Y2JB";
+        accent.style.color = "#FB2C36";
+        title.appendChild(accent);
 
-        const badge = document.createElement("div");
+        const badge = box(header, "", 1340, 0, 360, 48);
         badge.textContent = "Y2JB ENTRY · 4.03–13.60";
         badge.style.fontFamily = "monospace";
         badge.style.fontSize = "22px";
         badge.style.fontWeight = "700";
+        badge.style.lineHeight = "44px";
+        badge.style.textAlign = "center";
+        badge.style.whiteSpace = "nowrap";
         badge.style.color = "#FDA4AF";
         badge.style.backgroundColor = "#140B10";
         badge.style.border = "2px solid #FB2C36";
         badge.style.borderRadius = "8px";
-        badge.style.padding = "8px 18px";
-        headerRow.appendChild(badge);
-        autoloader_ui.appendChild(headerRow);
 
-        const logWrapper = document.createElement("div");
-        logWrapper.style.width = "100%";
-        logWrapper.style.flex = "1";
-        logWrapper.style.position = "relative";
-        logWrapper.style.padding = "0px";
+        const logWrapper = box(root, "logWrapper", 110, 114, 1700, 800);
         logWrapper.style.color = "#E2E8F0";
         logWrapper.style.backgroundColor = "#0A080C";
         logWrapper.style.fontFamily = "monospace";
         logWrapper.style.fontSize = "26px";
-        logWrapper.style.overflow = "hidden";
+        logWrapper.style.lineHeight = "34px";
         logWrapper.style.border = "2px solid #FB2C36";
         logWrapper.style.borderRadius = "10px";
-        logWrapper.style.overflowY = "scroll";
-        logWrapper.id = "logWrapper";
-        autoloader_ui.appendChild(logWrapper);
+        logWrapper.style.overflow = "hidden";
 
         const logContainer = document.createElement("div");
         logContainer.id = "logContainer";
         logContainer.style.position = "absolute";
-        logContainer.style.bottom = "0";
+        logContainer.style.left = "0px";
+        logContainer.style.bottom = "0px";
+        logContainer.style.width = "100%";
+        logContainer.style.boxSizing = "border-box";
         logContainer.style.padding = "18px 22px";
+        logContainer.style.whiteSpace = "pre-wrap";
+        logContainer.style.wordWrap = "break-word";
         logWrapper.appendChild(logContainer);
 
-        const progressBarContainer = document.createElement("div");
-        progressBarContainer.style.width = "100%";
-        progressBarContainer.style.height = "72px";
-        progressBarContainer.style.backgroundColor = "#140B10";
-        progressBarContainer.style.border = "2px solid #FB2C36";
-        progressBarContainer.style.borderRadius = "10px";
-        progressBarContainer.style.overflow = "hidden";
-        progressBarContainer.style.position = "relative";
-        progressBarContainer.style.marginTop = "20px";
-        autoloader_ui.appendChild(progressBarContainer);
+        const progress = box(root, "nexusProgress", 110, 934, 1700, 76);
+        progress.style.backgroundColor = "#140B10";
+        progress.style.border = "2px solid #FB2C36";
+        progress.style.borderRadius = "10px";
+        progress.style.overflow = "hidden";
 
-        const progressLabel = document.createElement("div");
-        progressLabel.id = "progressLabel";
-        progressLabel.textContent = "Loading...";
-        progressLabel.style.position = "absolute";
-        progressLabel.style.top = "50%";
-        progressLabel.style.left = "50%";
-        progressLabel.style.transform = "translate(-50%, -50%)";
-        progressLabel.style.color = "#FFFFFF";
-        progressLabel.style.fontSize = "32px";
-        progressLabel.style.fontWeight = "bold";
-        progressLabel.style.zIndex = "1";
-        progressBarContainer.appendChild(progressLabel);
+        const bar = box(progress, "progressBar", 0, 0, 1696, 72);
+        bar.style.backgroundColor = "#FB2C36";
+        bar.style.transformOrigin = "left";
+        bar.style.transform = "scaleX(0)";
+        bar.style.transition = "transform 0.5s ease-in-out";
 
-        const progressBar = document.createElement("div");
-        progressBar.id = "progressBar";
-        progressBar.style.width = "100%";
-        progressBar.style.height = "100%";
-        progressBar.style.backgroundColor = "#FB2C36";
-        progressBar.style.transformOrigin = "left";
-        progressBar.style.transform = "scaleX(0)";
-        progressBar.style.transition = "transform 0.5s ease-in-out";
-        progressBarContainer.appendChild(progressBar);
+        const label = box(progress, "progressLabel", 22, 0, 1652, 72);
+        label.textContent = "Loading...";
+        label.style.fontSize = "32px";
+        label.style.fontWeight = "bold";
+        label.style.lineHeight = "72px";
+        label.style.textAlign = "center";
+        label.style.whiteSpace = "nowrap";
+        label.style.overflow = "hidden";
+        label.style.zIndex = "1";
 
-        const footerRow = document.createElement("div");
-        footerRow.style.display = "flex";
-        footerRow.style.justifyContent = "space-between";
-        footerRow.style.width = "100%";
-        footerRow.style.marginTop = "14px";
-        footerRow.style.fontFamily = "monospace";
-        footerRow.style.fontSize = "20px";
-        footerRow.style.color = "#FDA4AF";
-        footerRow.innerHTML = '<span>Uses PS5-Nexus-Loader + Manager</span><span>download0.dat Ready</span>';
-        autoloader_ui.appendChild(footerRow);
+        const footer = box(root, "nexusFooter", 110, 1024, 1700, 24);
+        footer.style.fontFamily = "monospace";
+        footer.style.fontSize = "20px";
+        footer.style.lineHeight = "24px";
+        footer.style.color = "#FDA4AF";
+        const footerLeft = box(footer, "", 0, 0, 1100, 24);
+        footerLeft.textContent = "Uses PS5-Nexus-Loader + Manager";
+        const footerRight = box(footer, "", 1100, 0, 600, 24);
+        footerRight.textContent = "download0.dat Ready";
+        footerRight.style.textAlign = "right";
 
-        document.body.appendChild(autoloader_ui);
+        function fitViewport() {
+            const width = window.innerWidth || 1920;
+            const height = window.innerHeight || 1080;
+            const scale = Math.min(width / 1920, height / 1080);
+            root.style.left = Math.max(0, (width - 1920 * scale) / 2) + "px";
+            root.style.top = Math.max(0, (height - 1080 * scale) / 2) + "px";
+            root.style.transform = "scale(" + scale + ")";
+        }
+        window.nexusUIResize = fitViewport;
+        window.addEventListener("resize", fitViewport);
+        fitViewport();
+        document.body.appendChild(root);
     };
 
     window.updateProgress = function(percent, message="Loading...") {
+        const value = Number(percent);
+        const bounded = isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
         const progressBar = document.getElementById("progressBar");
-        if (progressBar) {
-            progressBar.style.transform = 'scaleX(' + percent/100 + ')';
-        }
+        if (progressBar) progressBar.style.transform = "scaleX(" + bounded / 100 + ")";
         const progressLabel = document.getElementById("progressLabel");
-        if (progressLabel) {
-            progressLabel.textContent = message;
-        }
+        if (progressLabel) progressLabel.textContent = message;
         window.uiLog(message, "warning");
     };
 
     window.uiLog = function(message, type="info") {
-        if (typeof message === 'string' && (message.includes("[ERROR]") || message.includes("[-]"))) {
-            if (typeof window.hideUI === 'function') window.hideUI();
+        // Retain PLK's diagnostic fallback; do not conceal errors with the overlay.
+        if (typeof message === "string" && (message.includes("[ERROR]") || message.includes("[-]"))) {
+            if (typeof window.hideUI === "function") window.hideUI();
         }
-        const logContainer = document.getElementById("logContainer");
-        if (logContainer) {
-            const logEntry = document.createElement("div");
-            if (type === "error") {
-                logEntry.style.color = "red";
-            } else if (type === "success") {
-                logEntry.style.color = "lightgreen";
-            } else if (type === "warning") {
-                logEntry.style.color = "yellow";
-            } else {
-                logEntry.style.color = "#ccc";
-            }
-            logEntry.textContent = message;
-            logContainer.appendChild(logEntry);
-            if (logContainer.childElementCount > 20) {
-                logContainer.removeChild(logContainer.firstChild);
-            }
-            const logWrapper = document.getElementById("logWrapper");
-            if (logWrapper) {
-                logWrapper.scrollTop = logWrapper.scrollHeight;
+        const container = document.getElementById("logContainer");
+        if (!container) return;
+        const entry = document.createElement("div");
+        entry.style.color = type === "error" ? "red" :
+            type === "success" ? "lightgreen" : type === "warning" ? "yellow" : "#ccc";
+        entry.textContent = message;
+        container.appendChild(entry);
+        while (container.childElementCount > 20) container.removeChild(container.firstChild);
+        // A bottom-anchored log cannot scroll to content above its top edge.
+        // Trim wrapped old lines as well, leaving the newest message visible.
+        const wrapper = document.getElementById("logWrapper");
+        if (wrapper && wrapper.clientHeight > 0) {
+            while (container.childElementCount > 1 && container.offsetHeight > wrapper.clientHeight) {
+                container.removeChild(container.firstChild);
             }
         }
     };
 
     window.hideUI = function() {
-        if (document.getElementById("autoloader_ui")) {
-            const existing_ui = document.getElementById("autoloader_ui");
-            existing_ui.parentNode.removeChild(existing_ui);
+        if (window.nexusUIResize) {
+            window.removeEventListener("resize", window.nexusUIResize);
+            window.nexusUIResize = null;
         }
+        const existing = document.getElementById("autoloader_ui");
+        if (existing) existing.parentNode.removeChild(existing);
     };
 
     try {
