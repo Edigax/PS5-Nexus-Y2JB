@@ -579,11 +579,11 @@ async function start_update() {
       const usbBase = `/mnt/usb${i}`;
       if (file_exists(usbBase)) {
         paths.push(`${usbBase}/y2jb_update.zip`);
-        paths.push(`${usbBase}/ps5_autoloader/y2jb_update.zip`);
+        paths.push(`${usbBase}/nexus_autoloader/y2jb_update.zip`);
       }
     }
     paths.push('/data/y2jb_update.zip');
-    paths.push('/data/ps5_autoloader/y2jb_update.zip');
+    paths.push('/data/nexus_autoloader/y2jb_update.zip');
     return paths;
   }
 

@@ -74,10 +74,8 @@ jobs:
           else
             TAG_NAME="ps5-nexus-y2jb-v${VER}"
           fi
-          DAT_FILE="ps5-nexus-y2jb-v${VER}.dat"
-          ZIP_FILE="ps5-nexus-y2jb-v${VER}.zip"
-          cp download0.dat "$DAT_FILE"
-          cp y2jb_update.zip "$ZIP_FILE"
+          DAT_FILE="download0.dat"
+          ZIP_FILE="y2jb_update.zip"
           ls -lh "$DAT_FILE" "$ZIP_FILE"
           sha256sum "$DAT_FILE" "$ZIP_FILE" > sha256sums.txt
           rm -rf download0
@@ -86,7 +84,7 @@ jobs:
           echo "dat_file=${DAT_FILE}" >> "$GITHUB_OUTPUT"
           echo "zip_file=${ZIP_FILE}" >> "$GITHUB_OUTPUT"
 
-      - name: Publish release (preserve previous releases)
+      - name: Delete previous releases and publish pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ steps.meta.outputs.tag }}
@@ -96,11 +94,20 @@ jobs:
           KEXP_VER: ${{ steps.build_package.outputs.kexp_ver }}
           LOADER_VER: ${{ steps.build_package.outputs.loader_ver }}
         run: |
+          for OLD in $(gh release list --limit 50 --json tagName --jq '.[].tagName'); do
+            if [ "$OLD" != "$TAG_NAME" ]; then
+              gh release delete "$OLD" --yes --cleanup-tag || true
+            fi
+          done
           cat <<EOF > release_notes.md
+          > **Beta / Pre-release Warning:** PS5 Nexus Y2JB is in Beta / Pre-release. Running jailbreak payloads on PS5 may cause system instability, unexpected reboots, or kernel panics.
+
           ## PS5-Nexus-Y2JB ${TAG_NAME}
 
           Offline Y2JB jailbreak & payload autoloader for PS5 firmwares **4.03 – 13.60** (YouTube-based).
           Wait-free **Relapse** (with offline KASLR support) runs on FW **7.00 – 13.60** (excluding 9.05); **Lapse** handles FW **4.03 – 6.50** and **9.05**.
+
+          Ships directly as \`download0.dat\` (for \`/user/download/PPSA0165*/download0.dat\` & Y2JB Installer) and \`y2jb_update.zip\` (for USB/internal updates).
 
           ### Bundled Components
           - [Edigax/PS5-Nexus-Loader](https://github.com/Edigax/PS5-Nexus-Loader): [${LOADER_VER}](https://github.com/Edigax/PS5-Nexus-Loader/releases/tag/${LOADER_VER})
@@ -113,11 +120,12 @@ jobs:
           EOF
 
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release edit "$TAG_NAME" --title "$TAG_NAME" --notes-file release_notes.md
+            gh release edit "$TAG_NAME" --prerelease --title "$TAG_NAME" --notes-file release_notes.md
             gh release upload "$TAG_NAME" "$DAT_FILE" "$ZIP_FILE" sha256sums.txt --clobber
           else
             gh release create "$TAG_NAME" "$DAT_FILE" "$ZIP_FILE" sha256sums.txt \
               --target "$GITHUB_SHA" \
+              --prerelease \
               --title "$TAG_NAME" \
               --notes-file release_notes.md
           fi

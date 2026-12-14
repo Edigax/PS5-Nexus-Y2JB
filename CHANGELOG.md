@@ -1,5 +1,10 @@
 # Changelog
 
+## [ps5-nexus-y2jb-v1.0.1] - Beta / Pre-release
+
+- Publish release artifacts directly as `download0.dat` and `y2jb_update.zip` for drop-in PS5 FTP (`/user/download/PPSA0165*/download0.dat`), `ps5-y2jb-installer`, and USB updater compatibility without manual file renaming.
+- Point updater zip lookups and dependency pinned tag to standalone `nexus_autoloader` and `ps5-nexus-loader-v1.0.1`.
+
 ## [ps5-nexus-y2jb-v1.0.0] - Fresh release candidate
 
 This fresh 1.0.0 release includes the UI compatibility patch previously prepared
