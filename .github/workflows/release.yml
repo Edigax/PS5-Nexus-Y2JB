@@ -84,7 +84,7 @@ jobs:
           echo "dat_file=${DAT_FILE}" >> "$GITHUB_OUTPUT"
           echo "zip_file=${ZIP_FILE}" >> "$GITHUB_OUTPUT"
 
-      - name: Delete previous releases and publish pre-release
+      - name: Delete previous releases and publish official release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ steps.meta.outputs.tag }}
@@ -100,11 +100,11 @@ jobs:
             fi
           done
           cat <<EOF > release_notes.md
-          > **Beta / Pre-release Warning:** PS5 Nexus Y2JB is in Beta / Pre-release. Running jailbreak payloads on PS5 may cause system instability, unexpected reboots, or kernel panics.
+          > **Testing Disclaimer:** Please test carefully before relying on new builds on your console. Jailbreak payloads interact directly with low-level PS5 kernel and system services and may cause system instability or unexpected reboots.
 
           ## PS5-Nexus-Y2JB ${TAG_NAME}
 
-          Offline Y2JB jailbreak & payload autoloader for PS5 firmwares **4.03 – 13.60** (YouTube-based).
+          100% offline YouTube-based PS5 jailbreak & payload autoloader for PS5 firmwares **4.03 – 13.60**, keeping your console disconnected and safe from accidental updates.
           Wait-free **Relapse** (with offline KASLR support) runs on FW **7.00 – 13.60** (excluding 9.05); **Lapse** handles FW **4.03 – 6.50** and **9.05**.
 
           Ships directly as \`download0.dat\` (for \`/user/download/PPSA0165*/download0.dat\` & Y2JB Installer) and \`y2jb_update.zip\` (for USB/internal updates).
@@ -120,12 +120,11 @@ jobs:
           EOF
 
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release edit "$TAG_NAME" --prerelease --title "$TAG_NAME" --notes-file release_notes.md
+            gh release edit "$TAG_NAME" --prerelease=false --title "$TAG_NAME" --notes-file release_notes.md
             gh release upload "$TAG_NAME" "$DAT_FILE" "$ZIP_FILE" sha256sums.txt --clobber
           else
             gh release create "$TAG_NAME" "$DAT_FILE" "$ZIP_FILE" sha256sums.txt \
               --target "$GITHUB_SHA" \
-              --prerelease \
               --title "$TAG_NAME" \
               --notes-file release_notes.md
           fi
