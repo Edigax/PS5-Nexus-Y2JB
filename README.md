@@ -84,7 +84,7 @@ If no `autoload.txt` config is found, **PS5 Nexus Y2JB** runs **PS5 Nexus Loader
 
 ## For Developers
 
-Requires Python 3, `unzip`, `make`, and `PS5-Nexus-Loader` (`ps5-nexus-loader-v1.0.0`):
+Requires Python 3, `unzip`, `make`, and `PS5-Nexus-Loader` (`ps5-nexus-loader-v1.0.1`):
 
 ```bash
 ./scripts/download_deps.sh

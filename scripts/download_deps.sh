@@ -11,7 +11,7 @@ ELFLDR_TAG="${ELFLDR_TAG:-v0.28-8e1af35}"
 KEXP_REPO="${KEXP_REPO:-itsPLK/ps5-kexp}"
 KEXP_TAG="${KEXP_TAG:-v0.8-24cf6e5}"
 LOADER_REPO="${LOADER_REPO:-Edigax/PS5-Nexus-Loader}"
-LOADER_TAG="${LOADER_TAG:-ps5-nexus-loader-v1.0.0}"
+LOADER_TAG="${LOADER_TAG:-ps5-nexus-loader-v1.0.1}"
 
 rm -f "$DEST_DIR"/kexp-*.bin "$DEST_DIR"/elfldr-ps5-*.elf "$DEST_DIR"/kexp_v*.bin \
       "$DEST_DIR"/elfldr*.elf "$DEST_DIR"/ps5-unified-autoloader*.elf "$DEST_DIR"/ps5-nexus-loader*.elf
